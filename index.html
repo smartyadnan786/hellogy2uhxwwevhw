@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduling Simulator | Hacker Terminal</title>
+    <meta name="description" content="Advanced CPU Scheduling Simulator with FCFS, SJF, SRTF, Round Robin algorithms. Analyze performance metrics and visualize execution.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-badge">[ SYSTEM ACTIVE ] &nbsp;·&nbsp; CPU SCHEDULER v2.0 &nbsp;·&nbsp; KERNEL MODE</div>
+            <h1>CPU Scheduling Simulator</h1>
+            <p>// Simulate &amp; Analyze Scheduling Algorithms in Real-Time</p>
+            <div class="status-bar">
+                <span>SYS_STATUS:</span> ONLINE &nbsp;|&nbsp;
+                <span>KERNEL:</span> 6.x.x &nbsp;|&nbsp;
+                <span>MODE:</span> SIMULATION &nbsp;|&nbsp;
+                <span>ALGO:</span> <span id="current-algo-badge">FCFS</span>
+            </div>
+        </header>
+
+        <main>
+            <!-- Controls -->
+            <section class="controls-card animate-fade-in">
+                <div class="section-label">algorithm configuration</div>
+                <div class="algorithm-selection">
+                    <label for="algorithm">ALGO_SELECT:</label>
+                    <select id="algorithm">
+                        <option value="fcfs">FCFS — First Come First Serve</option>
+                        <option value="sjf">SJF — Shortest Job First (Non-Preemptive)</option>
+                        <option value="srtf">SRTF — Shortest Remaining Time (Preemptive)</option>
+                        <option value="rr">RR — Round Robin</option>
+                    </select>
+
+                    <div id="quantum-container" class="hidden animate-slide-down">
+                        <label for="quantum">TIME_QUANTUM:</label>
+                        <input type="number" id="quantum" value="2" min="1">
+                    </div>
+                </div>
+
+                <div class="process-input">
+                    <div class="section-label">process injection</div>
+                    <form id="process-form">
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="arrival-time">ARRIVAL_TIME</label>
+                                <input type="number" id="arrival-time" min="0" required placeholder="0">
+                            </div>
+                            <div class="input-group">
+                                <label for="burst-time">BURST_TIME</label>
+                                <input type="number" id="burst-time" min="1" required placeholder="1">
+                            </div>
+                            <button type="submit" class="btn primary add-btn" id="add-process-btn">+ INJECT</button>
+                            <button type="button" id="random-btn" class="btn secondary">RANDOM</button>
+                        </div>
+                    </form>
+                    <div id="form-error" class="error-text hidden">// ERR: Invalid input — arrival and burst times required.</div>
+                </div>
+            </section>
+
+            <!-- Process Queue Table -->
+            <section class="table-section animate-fade-in" style="animation-delay: 0.1s;">
+                <div class="section-label">process queue</div>
+                <div class="table-container">
+                    <table id="process-table">
+                        <thead>
+                            <tr>
+                                <th>PID</th>
+                                <th>Arrival Time</th>
+                                <th>Burst Time</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="process-body">
+                            <!-- Processes inject here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="simulate-btn" class="btn success" disabled>▶ EXECUTE SIMULATION</button>
+                    <button id="reset-btn" class="btn danger">⬛ RESET</button>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section id="results-section" class="hidden animate-fade-in">
+                <h2>Simulation Output</h2>
+
+                <!-- 4 Metric Cards -->
+                <div class="metrics-cards">
+                    <div class="metric-card green">
+                        <span class="label">Avg Waiting Time</span>
+                        <div class="value" id="card-avg-wt">--</div>
+                        <div class="unit">time units</div>
+                    </div>
+                    <div class="metric-card cyan">
+                        <span class="label">Avg Turnaround Time</span>
+                        <div class="value" id="card-avg-tat">--</div>
+                        <div class="unit">time units</div>
+                    </div>
+                    <div class="metric-card amber">
+                        <span class="label">CPU Utilization</span>
+                        <div class="value" id="card-cpu-util">--</div>
+                        <div class="unit">percent</div>
+                    </div>
+                    <div class="metric-card purple">
+                        <span class="label">Throughput</span>
+                        <div class="value" id="card-throughput">--</div>
+                        <div class="unit">proc / unit time</div>
+                    </div>
+                </div>
+
+                <!-- Gantt Chart -->
+                <div class="gantt-container">
+                    <div class="gantt-header">
+                        <h3>▶ Gantt Chart — Execution Timeline</h3>
+                    </div>
+                    <div class="gantt-chart" id="gantt-chart">
+                        <!-- Gantt blocks -->
+                    </div>
+                </div>
+
+                <!-- Results Grid: Table + CPU Performance Graph -->
+                <div class="results-grid">
+                    <div class="table-container metrics-container">
+                        <h3>Process Metrics</h3>
+                        <table id="result-table">
+                            <thead>
+                                <tr>
+                                    <th>PID</th>
+                                    <th>AT</th>
+                                    <th>BT</th>
+                                    <th>FT</th>
+                                    <th>TAT</th>
+                                    <th>WT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="result-body"></tbody>
+                            <tfoot id="result-foot">
+                                <tr>
+                                    <td colspan="4" style="text-align:right; font-size:0.75rem; letter-spacing:0.1em;">AVERAGES:</td>
+                                    <td id="avg-tat">0.00</td>
+                                    <td id="avg-wt">0.00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Static CPU Performance Graph -->
+                    <div class="cpu-graph-container">
+                        <div class="cpu-graph-header">
+                            <h3>// CPU Performance Graph</h3>
+                            <div class="cpu-graph-legend">
+                                <span class="legend-item"><span class="legend-dot" style="background:var(--primary);box-shadow:0 0 6px var(--primary);"></span> WT</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:var(--secondary);box-shadow:0 0 6px var(--secondary);"></span> TAT</span>
+                            </div>
+                        </div>
+                        <canvas id="cpu-perf-canvas" height="200"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Algorithm Modules -->
+    <script src="js/algorithms/fcfs.js"></script>
+    <script src="js/algorithms/sjf.js"></script>
+    <script src="js/algorithms/srtf.js"></script>
+    <script src="js/algorithms/rr.js"></script>
+
+    <!-- UI & Chart rendering -->
+    <script src="js/chart.js"></script>
+    <script src="js/ui.js"></script>
+
+    <!-- Main Controller -->
+    <script src="js/main.js"></script>
+</body>
+</html>
